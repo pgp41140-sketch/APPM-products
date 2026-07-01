@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Smart Attendance System</title>
+    <style>
+      :root {
+        --bg: #f4f7fb;
+        --panel: #ffffff;
+        --text: #0f172a;
+        --muted: #64748b;
+        --accent: #2563eb;
+        --accent-2: #7c3aed;
+        --border: #e2e8f0;
+        --success: #16a34a;
+        --warning: #d97706;
+        --danger: #dc2626;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
+        background: linear-gradient(135deg, #eef4ff, var(--bg));
+        color: var(--text);
+      }
+      .app-shell { min-height: 100vh; padding: 24px; }
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        box-shadow: 0 12px 35px rgba(15, 23, 42, 0.08);
+      }
+      .icon { margin-right: 6px; }
+      .date-picker-wrap {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: #f8fafc;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 8px 12px;
+        min-width: 220px;
+      }
+      .date-picker-wrap input {
+        border: none;
+        background: transparent;
+        outline: none;
+        font-size: 0.95rem;
+        color: var(--text);
+        width: 100%;
+      }
+      .login-wrap {
+        max-width: 1100px;
+        margin: 30px auto;
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        overflow: hidden;
+        position: relative;
+        border: 1px solid rgba(255,255,255,0.3);
+      }
+      .login-wrap::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(rgba(15, 23, 42, 0.60), rgba(15, 23, 42, 0.42)), url('https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1400&q=80') center/cover;
+        z-index: 0;
+      }
+      .brand-panel, .form-panel {
+        position: relative;
+        z-index: 1;
+      }
+      .form-panel {
+        background: rgba(255,255,255,0.95);
+      }
+      .brand-panel {
+        padding: 36px;
+        background: linear-gradient(135deg, var(--accent), var(--accent-2));
+        color: white;
+      }
+      .brand-panel h1 { font-size: 2rem; margin: 10px 0; }
+      .brand-panel p { line-height: 1.7; opacity: 0.95; }
+      .brand-list { margin-top: 18px; padding-left: 18px; }
+      .brand-list li { margin-bottom: 8px; }
+      .form-panel { padding: 32px; }
+      .form-panel h2 { margin-top: 0; margin-bottom: 8px; }
+      .subtext { color: var(--muted); margin-bottom: 18px; }
+      .field { margin-bottom: 14px; }
+      .field label { display: block; font-size: 0.95rem; font-weight: 600; margin-bottom: 6px; }
+      .field input, .field select, .field button, .secondary-btn, .tab-btn {
+        width: 100%; padding: 12px 13px; border-radius: 10px; border: 1px solid var(--border); font-size: 1rem;
+      }
+      .field button, .secondary-btn, .tab-btn {
+        cursor: pointer;
+        border: none;
+        background: var(--accent);
+        color: white;
+        font-weight: 700;
+      }
+      .secondary-btn { background: #eff6ff; color: var(--accent); border: 1px solid #dbeafe; width: auto; }
+      .field button:hover { background: #1d4ed8; }
+      .hint { font-size: 0.9rem; color: var(--muted); margin-top: 10px; }
+      .message { margin-top: 12px; color: var(--danger); font-weight: 600; }
+      .dashboard { max-width: 1280px; margin: 0 auto; }
+      .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; gap: 12px; }
+      .topbar-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+      .topbar button { border: none; background: #eff6ff; color: var(--accent); padding: 10px 13px; border-radius: 999px; font-weight: 700; cursor: pointer; }
+      .tabs { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+      .tab-btn { width: auto; padding: 10px 14px; background: #f8fafc; color: var(--muted); border: 1px solid var(--border); }
+      .tab-btn.active { background: var(--accent); color: white; }
+      .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 16px; }
+      .stat-card { padding: 16px; }
+      .stat-card strong { display: block; font-size: 1.24rem; margin-top: 4px; }
+      .content-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 16px; margin-bottom: 16px; }
+      .panel { padding: 18px; }
+      .panel h3 { margin-top: 0; }
+      .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+      .filter-row { display: flex; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+      .filter-row input, .filter-row select { flex: 1; min-width: 180px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); }
+      table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+      th, td { padding: 10px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+      .status-pill { display: inline-block; padding: 5px 8px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; }
+      .Present { background: #dcfce7; color: var(--success); }
+      .Absent { background: #fee2e2; color: var(--danger); }
+      .Late { background: #fef3c7; color: var(--warning); }
+      .Half\ Day { background: #ede9fe; color: var(--accent-2); }
+      .student-card { padding: 14px; background: #f8fafc; border-radius: 14px; margin-top: 8px; }
+      .timeline { margin-top: 8px; }
+      .timeline-item { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px dashed var(--border); }
+      .small { color: var(--muted); font-size: 0.9rem; }
+      .class-summary { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 10px; }
+      .class-badge { padding: 12px; background: #f8fafc; border-radius: 14px; display: flex; align-items: center; gap: 10px; }
+      .class-overview-card { display: grid; gap: 12px; }
+      .overview-donut-wrap { display: flex; align-items: center; gap: 14px; background: linear-gradient(135deg, #f8fafc, #eef2ff); border-radius: 16px; padding: 14px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.7); }
+      .class-donut {
+        width: 140px; height: 140px; flex-shrink: 0;
+        filter: drop-shadow(0 10px 24px rgba(15, 23, 42, 0.12));
+      }
+      .donut-segment {
+        cursor: pointer; transition: opacity 0.2s ease, transform 0.2s ease;
+      }
+      .donut-segment:hover { opacity: 0.92; }
+      .donut-segment.active { opacity: 1; filter: brightness(1.06); }
+      .donut-center { fill: white; }
+      .donut-center-text { font-size: 16px; font-weight: 700; fill: var(--text); }
+      .donut-center-caption { font-size: 11px; font-weight: 600; fill: var(--muted); }
+      .legend-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+      .legend-item { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--muted); padding: 4px 8px; background: rgba(255,255,255,0.75); border-radius: 999px; }
+      .legend-dot { width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 0 2px rgba(255,255,255,0.7); }
+      .legend-dot.present { background: #16a34a; }
+      .legend-dot.absent { background: #dc2626; }
+      .legend-dot.late { background: #d97706; }
+      .legend-dot.half { background: #7c3aed; }
+      .summary-list { display: grid; gap: 8px; }
+      .summary-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px dashed var(--border); }
+      .summary-row:last-child { border-bottom: none; }
+      .class-badge .meta strong { display: block; font-size: 0.95rem; }
+      .class-badge .meta span { color: var(--muted); font-size: 0.85rem; }
+      .bar-row { margin-bottom: 10px; }
+      .bar-label { display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 0.9rem; }
+      .bar-track { height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+      .bar-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+      .calendar-nav { display: flex; gap: 8px; }
+      .calendar-nav button { padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; background: white; }
+      .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+      .weekday { font-size: 0.8rem; color: var(--muted); text-align: center; font-weight: 700; }
+      .calendar-cell { min-height: 80px; border: 1px solid var(--border); border-radius: 12px; padding: 8px; background: #f8fafc; cursor: pointer; }
+      .calendar-cell.muted { opacity: 0.45; }
+      .calendar-cell.today { border-color: var(--accent); }
+      .calendar-cell.selected { border-color: var(--accent-2); box-shadow: inset 0 0 0 2px rgba(124, 58, 237, 0.16); }
+      .day-number { font-weight: 700; margin-bottom: 6px; }
+      .cell-badges { display: flex; flex-wrap: wrap; gap: 4px; }
+      .cell-badge { font-size: 0.72rem; padding: 3px 5px; border-radius: 999px; color: white; }
+      .cell-badge.present { background: var(--success); }
+      .cell-badge.absent { background: var(--danger); }
+      .cell-badge.late { background: var(--warning); }
+      .cell-badge.half { background: var(--accent-2); }
+      .list { padding-left: 18px; color: var(--muted); }
+      .list li { margin-bottom: 6px; }
+      @media (max-width: 920px) {
+        .login-wrap, .content-grid, .stats-grid, .class-summary { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app" class="app-shell"></div>
+    <script>
+      const STORAGE_KEY = 'attendance-system-v3';
+      const classes = ['Class 6A','Class 6B','Class 7A','Class 7B','Class 8A','Class 8B','Class 9A','Class 9B','Class 10A','Class 10B'];
+      const firstNames = ['Aarav','Aditi','Ananya','Anika','Arjun','Bhavya','Daksh','Diya','Harsh','Ishaan','Kavya','Krishna','Meera','Neha','Nikhil','Pooja','Rohan','Riya','Saanvi','Sahil','Sakshi','Samarth','Shreya','Shruti','Tanvi','Trisha','Varun','Vedant','Vikram','Yashvi'];
+      const lastNames = ['Agarwal','Bhatia','Chopra','Desai','Gupta','Jain','Kapoor','Malhotra','Mehta','Nair','Patel','Rao','Sharma','Singh','Verma','Yadav','Iyer','Menon','Reddy','Saxena'];
+
+      function createStudents() {
+        const students = [];
+        let id = 1;
+        classes.forEach((className, classIndex) => {
+          for (let i = 0; i < 20; i += 1) {
+            const firstName = firstNames[(classIndex * 4 + i) % firstNames.length];
+            const lastName = lastNames[(classIndex + i) % lastNames.length];
+            const fullName = `${firstName} ${lastName}`;
+            students.push({
+              id,
+              name: fullName,
+              className,
+              rollNo: `${className.replace(/[^A-Z0-9]/g, '').slice(0, 3)}-${String(id).padStart(3, '0')}`,
+              email: `${firstName.toLowerCase()}${lastName.toLowerCase()}${id}@school.com`
+            });
+            id += 1;
+          }
+        });
+        return students;
+      }
+
+      function getDateKey(date) {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+      }
+
+      function generateSeedRecords(students) {
+        const records = {};
+        const statuses = ['Present','Present','Present','Late','Absent','Half Day'];
+        for (let offset = -14; offset <= 0; offset += 1) {
+          const key = getDateKey(new Date(Date.now() + offset * 86400000));
+          records[key] = students.map((student) => ({
+            studentId: student.id,
+            status: statuses[(student.id + offset + 2) % statuses.length]
+          }));
+        }
+        return records;
+      }
+
+      function loadState() {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          const students = createStudents();
+          return {
+            user: null,
+            students,
+            attendanceRecords: generateSeedRecords(students),
+            ui: {
+              classFilter: 'All',
+              search: '',
+              activeView: 'dashboard',
+              calendarMonth: new Date().getMonth(),
+              calendarYear: new Date().getFullYear(),
+              selectedDate: getDateKey(new Date())
+            }
+          };
+        }
+        try {
+          const parsed = JSON.parse(raw);
+          parsed.ui = {
+            classFilter: parsed.ui?.classFilter || 'All',
+            search: parsed.ui?.search || '',
+            activeView: parsed.ui?.activeView || 'dashboard',
+            calendarMonth: parsed.ui?.calendarMonth ?? new Date().getMonth(),
+            calendarYear: parsed.ui?.calendarYear ?? new Date().getFullYear(),
+            selectedDate: parsed.ui?.selectedDate || getDateKey(new Date())
+          };
+          return parsed;
+        } catch {
+          const students = createStudents();
+          return {
+            user: null,
+            students,
+            attendanceRecords: generateSeedRecords(students),
+            ui: {
+              classFilter: 'All',
+              search: '',
+              activeView: 'dashboard',
+              calendarMonth: new Date().getMonth(),
+              calendarYear: new Date().getFullYear(),
+              selectedDate: getDateKey(new Date())
+            }
+          };
+        }
+      }
+
+      let state = loadState();
+
+      function saveState() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      }
+
+      function getTodayKey() {
+        return getDateKey(new Date());
+      }
+
+      function getSelectedDateKey() {
+        return state.ui.selectedDate || getTodayKey();
+      }
+
+      function getRecordsForDate(dateKey = getSelectedDateKey()) {
+        return state.attendanceRecords[dateKey] || [];
+      }
+
+      function getTodayRecords() {
+        return getRecordsForDate(getTodayKey());
+      }
+
+      function getHistory(studentId) {
+        return Object.entries(state.attendanceRecords)
+          .map(([date, records]) => ({
+            date,
+            status: records.find((item) => item.studentId === Number(studentId))?.status || 'Not Marked'
+          }))
+          .sort((a, b) => b.date.localeCompare(a.date))
+          .slice(0, 10);
+      }
+
+      function getStatus(studentId, dateKey = getSelectedDateKey()) {
+        const records = state.attendanceRecords[dateKey] || [];
+        const entry = records.find((item) => item.studentId === Number(studentId));
+        return entry ? entry.status : 'Not Marked';
+      }
+
+      function getAttendancePercent(studentId) {
+        const history = getHistory(studentId);
+        if (!history.length) return 0;
+        const present = history.filter((item) => item.status === 'Present').length;
+        return Math.round((present / history.length) * 100);
+      }
+
+      function getFilteredStudents() {
+        return state.students.filter((student) => {
+          const matchesClass = state.ui.classFilter === 'All' || student.className === state.ui.classFilter;
+          const matchesSearch = student.name.toLowerCase().includes(state.ui.search.toLowerCase());
+          return matchesClass && matchesSearch;
+        });
+      }
+
+      function getClassSummary() {
+        const selectedRecords = getRecordsForDate(getSelectedDateKey());
+        return classes.map((className) => {
+          const studentsInClass = state.students.filter((student) => student.className === className);
+          const counts = { Present: 0, Absent: 0, Late: 0, 'Half Day': 0 };
+          selectedRecords.forEach((item) => {
+            const student = studentsInClass.find((entry) => entry.id === item.studentId);
+            if (student && counts[item.status] !== undefined) {
+              counts[item.status] += 1;
+            }
+          });
+          const total = studentsInClass.length || 1;
+          const percentages = {
+            present: Math.round((counts.Present / total) * 100),
+            absent: Math.round((counts.Absent / total) * 100),
+            late: Math.round((counts.Late / total) * 100),
+            half: Math.round((counts['Half Day'] / total) * 100)
+          };
+          const totalPercent = percentages.present + percentages.absent + percentages.late + percentages.half;
+          if (totalPercent < 100) {
+            percentages.half += 100 - totalPercent;
+          }
+          const presentCount = counts.Present;
+          const percent = total ? Math.round((presentCount / total) * 100) : 0;
+          return {
+            className,
+            count: studentsInClass.length,
+            presentCount,
+            absentCount: counts.Absent,
+            lateCount: counts.Late,
+            halfCount: counts['Half Day'],
+            percent,
+            percentages
+          };
+        });
+      }
+
+      function polarToCartesian(cx, cy, radius, angleInDegrees) {
+        const radians = (angleInDegrees - 90) * (Math.PI / 180);
+        return {
+          x: cx + radius * Math.cos(radians),
+          y: cy + radius * Math.sin(radians)
+        };
+      }
+
+      function describeArc(cx, cy, radius, startAngle, endAngle) {
+        const start = polarToCartesian(cx, cy, radius, endAngle);
+        const end = polarToCartesian(cx, cy, radius, startAngle);
+        const largeArcFlag = endAngle - startAngle <= 180 ? '0' : '1';
+        return `M ${start.x} ${start.y} A ${radius} ${radius} 0 ${largeArcFlag} 0 ${end.x} ${end.y}`;
+      }
+
+      function getDonutSegments(selectedRecords, totalStudents) {
+        const segments = [
+          { key: 'Present', label: 'Present', count: selectedRecords.filter((item) => item.status === 'Present').length, color: '#16a34a' },
+          { key: 'Absent', label: 'Absent', count: selectedRecords.filter((item) => item.status === 'Absent').length, color: '#dc2626' },
+          { key: 'Late', label: 'Late', count: selectedRecords.filter((item) => item.status === 'Late').length, color: '#d97706' },
+          { key: 'Half Day', label: 'Half Day', count: selectedRecords.filter((item) => item.status === 'Half Day').length, color: '#7c3aed' }
+        ];
+        let startAngle = 0;
+        return segments.map((segment) => {
+          const angle = totalStudents ? (segment.count / totalStudents) * 360 : 0;
+          const endAngle = startAngle + angle;
+          const d = describeArc(70, 70, 48, startAngle, endAngle);
+          startAngle = endAngle;
+          return { ...segment, d, angle };
+        });
+      }
+
+      function getCalendarCells(studentId) {
+        const year = state.ui.calendarYear;
+        const month = state.ui.calendarMonth;
+        const firstDay = new Date(year, month, 1).getDay();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const cells = [];
+        for (let i = 0; i < firstDay; i += 1) {
+          cells.push({ day: '', isCurrentMonth: false, isToday: false, counts: {} });
+        }
+        const today = new Date();
+        for (let day = 1; day <= daysInMonth; day += 1) {
+          const date = new Date(year, month, day);
+          const key = getDateKey(date);
+          const records = state.attendanceRecords[key] || [];
+          const counts = { Present: 0, Absent: 0, Late: 0, 'Half Day': 0 };
+          records.forEach((record) => {
+            if (counts[record.status] !== undefined) {
+              counts[record.status] += 1;
+            }
+          });
+          const studentStatus = studentId ? (records.find((record) => record.studentId === Number(studentId))?.status || 'Not Marked') : '';
+          cells.push({
+            day,
+            dateKey: key,
+            isCurrentMonth: true,
+            isToday: date.toDateString() === today.toDateString(),
+            counts,
+            studentStatus
+          });
+        }
+        while (cells.length % 7 !== 0) {
+          cells.push({ day: '', isCurrentMonth: false, isToday: false, counts: {} });
+        }
+        return cells;
+      }
+
+      function exportCsv() {
+        const rows = [['Student', 'Class', 'Roll No', 'Status']];
+        getFilteredStudents().forEach((student) => {
+          rows.push([student.name, student.className, student.rollNo, getStatus(student.id)]);
+        });
+        const csv = rows.map((row) => row.join(',')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = 'attendance-report.csv';
+        link.click();
+      }
+
+      function render() {
+        const app = document.getElementById('app');
+        if (!state.user) {
+          app.innerHTML = `
+            <div class="login-wrap card">
+              <div class="brand-panel">
+                <div class="small">Smart School Platform</div>
+                <h1>Attendance that stays accurate and simple.</h1>
+                <p>Admin and student users can sign in to mark, review, and monitor attendance across 200 students with class-based filters and live summaries.</p>
+                <ul class="brand-list">
+                  <li>Daily attendance records for Present, Absent, Late, and Half Day</li>
+                  <li>Class-based filtering and student search</li>
+                  <li>Student-only view for attendance history and summaries</li>
+                </ul>
+              </div>
+              <div class="form-panel">
+                <h2>Welcome back</h2>
+                <div class="subtext">Use the demo credentials to explore the full product experience.</div>
+                <form id="login-form">
+                  <div class="field">
+                    <label for="email">Email</label>
+                    <input id="email" name="email" type="email" required placeholder="name@school.com" />
+                  </div>
+                  <div class="field">
+                    <label for="password">Password</label>
+                    <input id="password" name="password" type="password" required placeholder="Enter password" />
+                  </div>
+                  <div class="field">
+                    <label for="role">Role</label>
+                    <select id="role" name="role" required>
+                      <option value="">Choose role</option>
+                      <option value="admin">Admin</option>
+                      <option value="student">Student</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <button type="submit">Sign in</button>
+                  </div>
+                </form>
+                <div class="hint">Admin: karthik@school.com / karthik123<br />Student: aaravagarwal1@school.com / student123</div>
+                <div id="login-message" class="message"></div>
+              </div>
+            </div>
+          `;
+          document.getElementById('login-form').addEventListener('submit', handleLogin);
+          return;
+        }
+
+        app.innerHTML = state.user.role === 'admin' ? renderAdminDashboard() : renderStudentDashboard();
+        bindDashboardEvents();
+      }
+
+      function handleLogin(event) {
+        event.preventDefault();
+        const formData = new FormData(event.target);
+        const email = formData.get('email').trim();
+        const password = formData.get('password').trim();
+        const role = formData.get('role');
+        const message = document.getElementById('login-message');
+
+        if (role === 'admin' && email === 'karthik@school.com' && password === 'karthik123') {
+          state.user = { id: 'admin-1', name: 'Karthik', role: 'admin', email };
+          state.ui.activeView = 'dashboard';
+          saveState();
+          render();
+          return;
+        }
+
+        const matchedStudent = state.students.find((student) => student.email === email);
+        if (role === 'student' && matchedStudent && password === 'student123') {
+          state.user = { id: matchedStudent.id, name: matchedStudent.name, role: 'student', email: matchedStudent.email, className: matchedStudent.className };
+          state.ui.activeView = 'overview';
+          saveState();
+          render();
+          return;
+        }
+
+        message.textContent = 'Invalid credentials. Try the provided demo login.';
+      }
+
+      function renderAdminDashboard() {
+        const todayRecords = getTodayRecords();
+        const present = todayRecords.filter((item) => item.status === 'Present').length;
+        const late = todayRecords.filter((item) => item.status === 'Late').length;
+        const absent = todayRecords.filter((item) => item.status === 'Absent').length;
+        const halfDay = todayRecords.filter((item) => item.status === 'Half Day').length;
+        const students = getFilteredStudents();
+        const classSummary = getClassSummary();
+        const averageAttendance = Math.round(
+          state.students.reduce((sum, student) => sum + getAttendancePercent(student.id), 0) / state.students.length
+        );
+        const belowThreshold = state.students.filter((student) => getAttendancePercent(student.id) < 85).slice(0, 8);
+        const calendarCells = getCalendarCells();
+        const selectedRecords = getRecordsForDate(getSelectedDateKey());
+        const donutSegments = getDonutSegments(selectedRecords, state.students.length);
+        const selectedDonutType = state.ui.selectedDonutType || '';
+        const highlightedSegment = donutSegments.find((segment) => segment.key === selectedDonutType) || null;
+        const view = state.ui.activeView || 'dashboard';
+
+        return `
+          <div class="dashboard">
+            <div class="topbar">
+              <div>
+                <h2>Admin dashboard</h2>
+                <div class="subtext">Welcome back, ${state.user.name}</div>
+              </div>
+              <div class="topbar-actions">
+                <div class="date-picker-wrap">
+                  <span class="icon">📅</span>
+                  <input id="attendance-date" type="date" value="${state.ui.selectedDate || getTodayKey()}" />
+                </div>
+                <button id="logout-btn" type="button">Logout</button>
+              </div>
+            </div>
+
+            <div class="tabs">
+              <button class="tab-btn ${view === 'dashboard' ? 'active' : ''}" data-view="dashboard">Dashboard</button>
+              <button class="tab-btn ${view === 'reports' ? 'active' : ''}" data-view="reports">Reports & Analytics</button>
+              <button class="tab-btn ${view === 'calendar' ? 'active' : ''}" data-view="calendar">Attendance Calendar</button>
+            </div>
+
+            ${view === 'dashboard' ? `
+              <div class="content-grid">
+                <div class="card panel">
+                  <h3>Daily attendance control</h3>
+                  <div class="filter-row">
+                    <input id="student-search" type="text" placeholder="Search student" value="${state.ui.search}" />
+                    <select id="class-filter">
+                      <option value="All" ${state.ui.classFilter === 'All' ? 'selected' : ''}>All classes</option>
+                      ${classes.map((className) => `<option value="${className}" ${state.ui.classFilter === className ? 'selected' : ''}>${className}</option>`).join('')}
+                    </select>
+                  </div>
+                  <table>
+                    <thead>
+                      <tr><th>Student</th><th>Class</th><th>Roll No</th><th>Status</th></tr>
+                    </thead>
+                    <tbody>
+                      ${students.map((student) => `
+                        <tr>
+                          <td>${student.name}</td>
+                          <td>${student.className}</td>
+                          <td>${student.rollNo}</td>
+                          <td>
+                            <select class="attendance-select" data-student-id="${student.id}">
+                              <option value="Present" ${getStatus(student.id) === 'Present' ? 'selected' : ''}>Present</option>
+                              <option value="Absent" ${getStatus(student.id) === 'Absent' ? 'selected' : ''}>Absent</option>
+                              <option value="Late" ${getStatus(student.id) === 'Late' ? 'selected' : ''}>Late</option>
+                              <option value="Half Day" ${getStatus(student.id) === 'Half Day' ? 'selected' : ''}>Half Day</option>
+                            </select>
+                          </td>
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div class="card panel">
+                  <h3>Class overview</h3>
+                  <div class="class-overview-card">
+                    <div class="overview-donut-wrap">
+                      <svg class="class-donut" viewBox="0 0 140 140" role="img" aria-label="Attendance breakdown donut chart">
+                        <circle cx="70" cy="70" r="48" fill="none" stroke="#e2e8f0" stroke-width="24"></circle>
+                        ${donutSegments.map((segment) => `
+                          <path class="donut-segment ${highlightedSegment?.key === segment.key ? 'active' : ''}" data-type="${segment.key}" d="${segment.d}" fill="none" stroke="${segment.color}" stroke-width="24" stroke-linecap="round"></path>
+                        `).join('')}
+                        <circle cx="70" cy="70" r="34" class="donut-center"></circle>
+                        <text x="70" y="67" text-anchor="middle" class="donut-center-text">${highlightedSegment ? `${highlightedSegment.count}/${state.students.length}` : `${selectedRecords.length}/${state.students.length}`}</text>
+                        <text x="70" y="86" text-anchor="middle" class="donut-center-caption">${highlightedSegment ? highlightedSegment.label : 'Tap a segment'}</text>
+                      </svg>
+                      <div>
+                        <div class="small">Selected date</div>
+                        <strong>${new Date(`${state.ui.selectedDate}T00:00:00`).toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' })}</strong>
+                        <div class="legend-list">
+                          <div class="legend-item"><span class="legend-dot present"></span>Present</div>
+                          <div class="legend-item"><span class="legend-dot absent"></span>Absent</div>
+                          <div class="legend-item"><span class="legend-dot late"></span>Late</div>
+                          <div class="legend-item"><span class="legend-dot half"></span>Half Day</div>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="summary-list">
+                      ${classSummary.map((item) => `
+                        <div class="summary-row">
+                          <span>${item.className}</span>
+                          <strong>${item.presentCount}/${item.count} present</strong>
+                        </div>
+                      `).join('')}
+                    </div>
+                  </div>
+                </div>
+              </div>` : ''}
+
+            ${view === 'reports' ? `
+              <div class="content-grid">
+                <div class="card panel">
+                  <div class="panel-head">
+                    <h3>Attendance analytics</h3>
+                    <button id="export-csv-btn" class="secondary-btn" type="button">Export CSV</button>
+                  </div>
+                  <div class="stats-grid" style="grid-template-columns: repeat(2, 1fr); margin-bottom: 12px;">
+                    <div class="stat-card"><span>Average attendance</span><strong>${averageAttendance}%</strong></div>
+                    <div class="stat-card"><span>Students below threshold</span><strong>${belowThreshold.length}</strong></div>
+                  </div>
+                  ${classSummary.map((item) => `
+                    <div class="bar-row">
+                      <div class="bar-label"><span>${item.className}</span><strong>${item.percent}%</strong></div>
+                      <div class="bar-track"><div class="bar-fill" style="width:${item.percent}%"></div></div>
+                    </div>
+                  `).join('')}
+                </div>
+                <div class="card panel">
+                  <h3>Students below threshold</h3>
+                  <ul class="list">
+                    ${belowThreshold.map((student) => `<li>${student.name} · ${student.className} · ${getAttendancePercent(student.id)}%</li>`).join('')}
+                  </ul>
+                </div>
+              </div>
+              <div class="card panel">
+                <h3>Recent attendance snapshot</h3>
+                <table>
+                  <thead><tr><th>Student</th><th>Class</th><th>Current Status</th></tr></thead>
+                  <tbody>
+                    ${state.students.slice(0, 10).map((student) => `
+                      <tr>
+                        <td>${student.name}</td>
+                        <td>${student.className}</td>
+                        <td><span class="status-pill ${getStatus(student.id)}">${getStatus(student.id)}</span></td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>` : ''}
+
+            ${view === 'calendar' ? `
+              <div class="card panel">
+                <div class="panel-head">
+                  <h3>${new Date(state.ui.calendarYear, state.ui.calendarMonth).toLocaleString('en', { month: 'long', year: 'numeric' })}</h3>
+                  <div class="calendar-nav">
+                    <button id="calendar-prev" type="button">← Prev</button>
+                    <button id="calendar-next" type="button">Next →</button>
+                  </div>
+                </div>
+                <div class="calendar-grid">
+                  ${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map((day) => `<div class="weekday">${day}</div>`).join('')}
+                  ${calendarCells.map((cell) => `
+                    <div class="calendar-cell ${cell.isCurrentMonth ? '' : 'muted'} ${cell.isToday ? 'today' : ''} ${cell.dateKey === getSelectedDateKey() ? 'selected' : ''}" data-date-key="${cell.dateKey || ''}">
+                      <div class="day-number">${cell.day || ''}</div>
+                      <div class="cell-badges">
+                        ${cell.counts.Present ? `<span class="cell-badge present">P ${cell.counts.Present}</span>` : ''}
+                        ${cell.counts.Absent ? `<span class="cell-badge absent">A ${cell.counts.Absent}</span>` : ''}
+                        ${cell.counts.Late ? `<span class="cell-badge late">L ${cell.counts.Late}</span>` : ''}
+                        ${cell.counts['Half Day'] ? `<span class="cell-badge half">H ${cell.counts['Half Day']}</span>` : ''}
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>` : ''}
+          </div>
+        `;
+      }
+
+      function renderStudentDashboard() {
+        const student = state.students.find((item) => item.id === state.user.id) || state.students[0];
+        const history = getHistory(student.id);
+        const percent = getAttendancePercent(student.id);
+        const selectedStatus = getStatus(student.id);
+        const classAverage = Math.round(
+          state.students
+            .filter((entry) => entry.className === student.className)
+            .reduce((sum, entry) => sum + getAttendancePercent(entry.id), 0) / state.students.filter((entry) => entry.className === student.className).length
+        );
+        const calendarCells = getCalendarCells(student.id);
+        const view = state.ui.activeView || 'overview';
+
+        return `
+          <div class="dashboard">
+            <div class="topbar">
+              <div>
+                <h2>Student dashboard</h2>
+                <div class="subtext">View-only access for your attendance and recent trends.</div>
+              </div>
+              <div class="topbar-actions">
+                <div class="date-picker-wrap">
+                  <span class="icon">📅</span>
+                  <input id="attendance-date" type="date" value="${state.ui.selectedDate || getTodayKey()}" />
+                </div>
+                <button id="logout-btn" type="button">Logout</button>
+              </div>
+            </div>
+
+            <div class="tabs">
+              <button class="tab-btn ${view === 'overview' ? 'active' : ''}" data-view="overview">Overview</button>
+              <button class="tab-btn ${view === 'calendar' ? 'active' : ''}" data-view="calendar">Calendar</button>
+            </div>
+
+            ${view === 'overview' ? `
+              <div class="card panel">
+                <h3>${student.name}</h3>
+                <div class="student-card">
+                  <p><strong>Class:</strong> ${student.className}</p>
+                  <p><strong>Roll number:</strong> ${student.rollNo}</p>
+                  <p><strong>Selected date:</strong> <span class="status-pill ${selectedStatus}">${selectedStatus}</span></p>
+                  <p><strong>Attendance rate:</strong> ${percent}%</p>
+                  <p><strong>Class average:</strong> ${classAverage}%</p>
+                </div>
+              </div>
+
+              <div class="card panel" style="margin-top: 16px;">
+                <h3>Recent attendance</h3>
+                <div class="timeline">
+                  ${history.map((item) => `
+                    <div class="timeline-item">
+                      <span>${item.date}</span>
+                      <span class="status-pill ${item.status}">${item.status}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>` : ''}
+
+            ${view === 'calendar' ? `
+              <div class="card panel">
+                <div class="panel-head">
+                  <h3>${new Date(state.ui.calendarYear, state.ui.calendarMonth).toLocaleString('en', { month: 'long', year: 'numeric' })}</h3>
+                  <div class="calendar-nav">
+                    <button id="calendar-prev" type="button">← Prev</button>
+                    <button id="calendar-next" type="button">Next →</button>
+                  </div>
+                </div>
+                <div class="calendar-grid">
+                  ${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map((day) => `<div class="weekday">${day}</div>`).join('')}
+                  ${calendarCells.map((cell) => `
+                    <div class="calendar-cell ${cell.isCurrentMonth ? '' : 'muted'} ${cell.isToday ? 'today' : ''} ${cell.dateKey === getSelectedDateKey() ? 'selected' : ''}" data-date-key="${cell.dateKey || ''}">
+                      <div class="day-number">${cell.day || ''}</div>
+                      <div class="cell-badges">
+                        ${cell.studentStatus && cell.studentStatus !== 'Not Marked' ? `<span class="cell-badge ${cell.studentStatus === 'Present' ? 'present' : cell.studentStatus === 'Absent' ? 'absent' : cell.studentStatus === 'Late' ? 'late' : 'half'}">${cell.studentStatus}</span>` : ''}
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>` : ''}
+          </div>
+        `;
+      }
+
+      function bindDashboardEvents() {
+        const logoutButton = document.getElementById('logout-btn');
+        if (logoutButton) {
+          logoutButton.addEventListener('click', () => {
+            state.user = null;
+            saveState();
+            render();
+          });
+        }
+
+        const searchInput = document.getElementById('student-search');
+        const classFilter = document.getElementById('class-filter');
+        const dateInput = document.getElementById('attendance-date');
+        if (searchInput) {
+          searchInput.addEventListener('input', (event) => {
+            state.ui.search = event.target.value;
+            saveState();
+            render();
+          });
+        }
+        if (classFilter) {
+          classFilter.addEventListener('change', (event) => {
+            state.ui.classFilter = event.target.value;
+            saveState();
+            render();
+          });
+        }
+        if (dateInput) {
+          dateInput.addEventListener('change', (event) => {
+            state.ui.selectedDate = event.target.value;
+            state.ui.selectedDonutType = '';
+            saveState();
+            render();
+          });
+        }
+
+        document.querySelectorAll('.donut-segment').forEach((segment) => {
+          segment.addEventListener('click', () => {
+            state.ui.selectedDonutType = segment.getAttribute('data-type');
+            saveState();
+            render();
+          });
+        });
+
+        document.querySelectorAll('.attendance-select').forEach((select) => {
+          select.addEventListener('change', (event) => {
+            const studentId = event.target.getAttribute('data-student-id');
+            const dateKey = getSelectedDateKey();
+            const records = state.attendanceRecords[dateKey] || [];
+            const existing = records.findIndex((item) => item.studentId === Number(studentId));
+            if (existing >= 0) {
+              records[existing].status = event.target.value;
+            } else {
+              records.push({ studentId: Number(studentId), status: event.target.value });
+            }
+            state.attendanceRecords[dateKey] = records;
+            saveState();
+            render();
+          });
+        });
+
+        document.querySelectorAll('.tab-btn').forEach((button) => {
+          button.addEventListener('click', () => {
+            state.ui.activeView = button.getAttribute('data-view');
+            saveState();
+            render();
+          });
+        });
+
+        const exportButton = document.getElementById('export-csv-btn');
+        if (exportButton) {
+          exportButton.addEventListener('click', exportCsv);
+        }
+
+        document.querySelectorAll('.calendar-cell[data-date-key]').forEach((cell) => {
+          cell.addEventListener('click', () => {
+            const dateKey = cell.getAttribute('data-date-key');
+            if (dateKey) {
+              state.ui.selectedDate = dateKey;
+              saveState();
+              render();
+            }
+          });
+        });
+
+        const prevButton = document.getElementById('calendar-prev');
+        const nextButton = document.getElementById('calendar-next');
+        if (prevButton) {
+          prevButton.addEventListener('click', () => {
+            const newMonth = state.ui.calendarMonth - 1;
+            state.ui.calendarMonth = newMonth < 0 ? 11 : newMonth;
+            if (newMonth < 0) {
+              state.ui.calendarYear -= 1;
+            }
+            saveState();
+            render();
+          });
+        }
+        if (nextButton) {
+          nextButton.addEventListener('click', () => {
+            const newMonth = state.ui.calendarMonth + 1;
+            state.ui.calendarMonth = newMonth > 11 ? 0 : newMonth;
+            if (newMonth > 11) {
+              state.ui.calendarYear += 1;
+            }
+            saveState();
+            render();
+          });
+        }
+      }
+
+      render();
+    </script>
+  </body>
+</html>

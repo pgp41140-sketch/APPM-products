@@ -1,0 +1,33 @@
+:root {
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color: #0f172a;
+  background: #f8fafc;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: linear-gradient(135deg, #eef2ff, #f8fafc); }
+
+.app-shell { max-width: 1200px; margin: 0 auto; padding: 24px; }
+.hero { display: flex; justify-content: space-between; gap: 24px; align-items: center; margin-bottom: 24px; }
+.eyebrow { text-transform: uppercase; letter-spacing: 0.2em; color: #4f46e5; font-weight: 700; font-size: 0.8rem; }
+.hero h1 { font-size: 2rem; margin: 6px 0; }
+.subtitle { color: #475569; max-width: 680px; }
+.hero-card, .panel { background: white; border-radius: 16px; box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08); padding: 20px; }
+.metrics { display: flex; gap: 16px; margin-top: 12px; }
+.metrics > div { display: flex; flex-direction: column; min-width: 90px; }
+.metrics strong { font-size: 1.2rem; }
+.content-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 24px; }
+.panel-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+.filters { display: flex; gap: 8px; }
+input, select { border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 10px; font-size: 0.95rem; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 12px 10px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+.side-panel ul { padding-left: 18px; color: #334155; }
+.side-panel li { margin-bottom: 8px; }
+
+@media (max-width: 800px) {
+  .hero, .content-grid, .panel-header { flex-direction: column; align-items: stretch; }
+  .metrics { flex-wrap: wrap; }
+  .filters { flex-direction: column; }
+}
